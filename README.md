@@ -47,5 +47,4 @@ javac --release 26 -encoding UTF-8 -cp lib/gson-2.11.0.jar -d build/test-classes
 java -cp "build/test-classes;lib/gson-2.11.0.jar" urnaeletronica.TesteFirestore
 ```
 
-O [guia de estudo em PDF](output/pdf/Guia%20de%20estudo%20-%20Urna%20eletronica.pdf) explica as classes, as regras, os três tipos de voto e o roteiro de apresentação.
 

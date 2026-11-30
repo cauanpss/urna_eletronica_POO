@@ -1,38 +1,26 @@
 package urnaeletronica;
 
 public class Apuracao {
-
     public String gerarResultado(Votacao votacao) {
-
-        String resultado = "===== RESULTADO =====\n\n";
-
-        // Exibe os candidatos e seus votos
-        for (Candidato c : votacao.getCandidatos()) {
-
-            resultado += c.getNumero() + " - "
-                    + c.getNome() + " - "
-                    + c.getPartido() + " - "
-                    + c.getVotos() + " votos\n\n";
+        StringBuilder resultado = new StringBuilder("===== RESULTADO =====\n\n");
+        for (Cargo cargo : Cargo.values()) {
+            resultado.append(cargo.getNome()).append('\n');
+            int brancos = votacao.getVotosBrancos(cargo);
+            int nulos = votacao.getVotosNulos(cargo);
+            int total = brancos + nulos;
+            for (Candidato candidato : votacao.getCandidatos()) {
+                if (candidato.getCargo() == cargo) {
+                    resultado.append(candidato.getNumero()).append(" - ")
+                            .append(candidato.getNome()).append(" - ")
+                            .append(candidato.getPartido()).append(" - ")
+                            .append(candidato.getVotos()).append(" votos\n");
+                    total += candidato.getVotos();
+                }
+            }
+            resultado.append("Votos brancos: ").append(brancos).append('\n')
+                    .append("Votos nulos: ").append(nulos).append('\n')
+                    .append("Total de votos: ").append(total).append("\n\n");
         }
-
-        // Exibe votos brancos e nulos
-        resultado += "Votos Brancos: "
-                + votacao.getVotosBrancos() + "\n";
-
-        resultado += "Votos Nulos: "
-                + votacao.getVotosNulos() + "\n";
-
-        // Calcula total de votos
-        int total = votacao.getVotosBrancos()
-                + votacao.getVotosNulos();
-
-        for (Candidato c : votacao.getCandidatos()) {
-            total += c.getVotos();
-        }
-
-        resultado += "\nTotal de votos: " + total;
-
-        return resultado;
+        return resultado.toString();
     }
-
 }

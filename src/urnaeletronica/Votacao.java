@@ -1,55 +1,85 @@
 package urnaeletronica;
 
 import java.util.ArrayList;
+import java.util.EnumMap;
+import java.util.Map;
+import java.util.UUID;
 
 public class Votacao {
+    private final BancoFirebase banco;
+    private ArrayList<Candidato> candidatos = new ArrayList<>();
+    private final Map<Cargo, Map<Escolha, Integer>> totais = new EnumMap<>(Cargo.class);
+    private Escolha escolhaVereador;
 
-    private ArrayList<Candidato> candidatos;
-    private int votosBrancos;
-    private int votosNulos;
-
-    public Votacao() {
-        candidatos = new ArrayList<>();
-        votosBrancos = 0;
-        votosNulos = 0;
+    Votacao(BancoFirebase banco) {
+        this.banco = banco;
+        for (Cargo cargo : Cargo.values()) {
+            totais.put(cargo, Map.of());
+        }
     }
 
-    // Adiciona candidato à votação
-    public void adicionarCandidato(Candidato candidato) {
-        candidatos.add(candidato);
+    void carregar() {
+        candidatos = banco.listarCandidatos();
+        atualizarTotais();
     }
 
-    // Busca candidato pelo número
+    public Cargo getCargoAtual() {
+        return escolhaVereador == null ? Cargo.VEREADOR : Cargo.PREFEITO;
+    }
+
     public Candidato buscarCandidato(int numero) {
-        for (Candidato c : candidatos) {
-            if (c.getNumero() == numero) {
-                return c;
+        Cargo cargo = getCargoAtual();
+        for (Candidato candidato : candidatos) {
+            if (candidato.getCargo() == cargo && candidato.getNumero() == numero) {
+                return candidato;
             }
         }
-
         return null;
     }
 
-    // Registra voto em candidato
-    public void registrarVotoCandidato(int numero) {
-        Candidato candidato = buscarCandidato(numero);
-
-        if (candidato != null) {
-            candidato.registrarVoto();
+    void registrarVotoCandidato(int numero, UUID id) {
+        if (buscarCandidato(numero) == null) {
+            throw new IllegalArgumentException("Candidato inexistente para o cargo atual.");
         }
+        registrarEscolha(id, new Escolha(Escolha.Tipo.NOMINAL, numero));
     }
 
-    // Registra voto branco
-    public void registrarVotoBranco() {
-        votosBrancos++;
+    void registrarVotoBranco(UUID id) {
+        registrarEscolha(id, new Escolha(Escolha.Tipo.BRANCO, null));
     }
 
-    // Registra voto nulo
-    public void registrarVotoNulo() {
-        votosNulos++;
+    void registrarVotoNulo(UUID id) {
+        registrarEscolha(id, new Escolha(Escolha.Tipo.NULO, null));
     }
 
-    // Método que recebe qualquer tipo de Voto
+    private void registrarEscolha(UUID id, Escolha escolha) {
+        if (escolhaVereador == null) {
+            escolhaVereador = escolha;
+            return;
+        }
+        banco.gravar(id, escolhaVereador, escolha);
+        atualizarTotais();
+        escolhaVereador = null;
+    }
+
+    void atualizarTotais() {
+        Map<Cargo, Map<Escolha, Integer>> contagem = banco.apurar();
+        for (Cargo cargo : Cargo.values()) {
+            for (Escolha escolha : contagem.get(cargo).keySet()) {
+                if (escolha.tipo() == Escolha.Tipo.NOMINAL && candidatos.stream().noneMatch(
+                        candidato -> candidato.getCargo() == cargo
+                                && candidato.getNumero() == escolha.numero())) {
+                    throw new IllegalStateException("H\u00e1 votos para um candidato ausente no cadastro.");
+                }
+            }
+        }
+        for (Candidato candidato : candidatos) {
+            Escolha escolha = new Escolha(Escolha.Tipo.NOMINAL, candidato.getNumero());
+            candidato.setVotos(contagem.get(candidato.getCargo()).getOrDefault(escolha, 0));
+        }
+        totais.putAll(contagem);
+    }
+
     public void registrarVoto(Voto voto) {
         voto.registrar(this);
     }
@@ -58,23 +88,11 @@ public class Votacao {
         return candidatos;
     }
 
-    public int getVotosBrancos() {
-        return votosBrancos;
+    public int getVotosBrancos(Cargo cargo) {
+        return totais.get(cargo).getOrDefault(new Escolha(Escolha.Tipo.BRANCO, null), 0);
     }
 
-    public int getVotosNulos() {
-        return votosNulos;
-    }
-
-    public void setCandidatos(ArrayList<Candidato> candidatos) {
-        this.candidatos = candidatos;
-    }
-
-    public void setVotosBrancos(int votosBrancos) {
-        this.votosBrancos = votosBrancos;
-    }
-
-    public void setVotosNulos(int votosNulos) {
-        this.votosNulos = votosNulos;
+    public int getVotosNulos(Cargo cargo) {
+        return totais.get(cargo).getOrDefault(new Escolha(Escolha.Tipo.NULO, null), 0);
     }
 }

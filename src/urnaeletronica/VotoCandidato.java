@@ -10,7 +10,7 @@ public class VotoCandidato extends Voto {
 
     @Override
     public void registrar(Votacao votacao) {
-        votacao.registrarVotoCandidato(numeroCandidato);
+        votacao.registrarVotoCandidato(numeroCandidato, id);
     }
 
 }

@@ -5,13 +5,24 @@ public class Candidato {
     private int numero;
     private String nome;
     private String partido;
+    private String foto;
     private int votos;
+    private final Cargo cargo;
 
     public Candidato(int numero, String nome, String partido) {
+        this(numero, nome, partido, Cargo.PREFEITO);
+    }
+
+    public Candidato(int numero, String nome, String partido, Cargo cargo) {
         this.numero = numero;
         this.nome = nome;
         this.partido = partido;
+        this.cargo = cargo;
         this.votos = 0;
+    }
+
+    public Cargo getCargo() {
+        return cargo;
     }
 
     // Incrementa a quantidade de votos
@@ -29,6 +40,14 @@ public class Candidato {
 
     public String getPartido() {
         return partido;
+    }
+
+    public String getFoto() {
+        return foto;
+    }
+
+    public void setFoto(String foto) {
+        this.foto = foto;
     }
 
     public int getVotos() {

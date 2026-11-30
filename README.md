@@ -16,13 +16,27 @@ Protótipo em Java Swing com votação sequencial para **Vereador** (cinco dígi
    | `45` | `45` | Maria Souza | XYZ | `PREFEITO` |
    | `77` | `77` | Carlos Santos | DEF | `PREFEITO` |
 
-   Opcionalmente, inclua o campo string `foto` com um caminho como `/fotos/ana.png` e coloque o arquivo correspondente em `src/fotos/`. A coleção `votos` surge na primeira confirmação completa.
+   Os cinco candidatos de exemplo têm retratos fictícios gerados no Codex, em `src/fotos/`. Ao completar a digitação, a urna procura `/fotos/<numero>.jpg` quando o documento não informa `foto`. Para usar outra foto, preencha o campo string `foto` com um caminho como `/fotos/ana.png` e inclua o arquivo em `src/fotos/`. A coleção `votos` surge na primeira confirmação completa.
 4. Na pasta que contém `build.xml`, copie [.env.example](.env.example) para `.env` e preencha o ID do projeto, a chave de API Web, o e-mail e a senha da conta de teste. O ID e a chave ficam nas configurações gerais do projeto Firebase. O programa também aceita as mesmas chaves como variáveis de ambiente, com prioridade sobre o arquivo.
 5. Abra esta pasta no NetBeans como projeto **Java with Ant**. Use um JDK compatível com o alvo Java 26 configurado e execute **Run Project**. O Gson já está no classpath do projeto.
+
+## Publicar o cadastro com fotos no Firestore
+
+Com uma conta Google autorizada a gravar no Firestore, execute na raiz do projeto pelo Google Cloud Shell ou por um terminal com Python 3 e `gcloud` autenticado:
+
+```sh
+python3 scripts/publicar_candidatos.py ID_DO_PROJETO
+```
+
+O script publica os cinco candidatos em uma única operação e conserva os campos adicionais dos documentos existentes. Se houver diferença nos dados de identificação, a publicação para antes da gravação. Cada retrato vai no campo binário `fotoJpeg` do próprio candidato. A urna atualizada dá prioridade à foto do Firestore e usa a imagem local quando necessário. Em outro PC, use a versão atualizada da urna e configure o `.env` para o mesmo projeto.
 
 ## Conferência rápida
 
 Em um banco de teste vazio, vote em `91001` para Vereador e em **BRANCO** para Prefeito. Verifique que existe uma cédula na coleção `votos` após a segunda confirmação. Confira a apuração, feche a urna, abra novamente e compare os totais. Repita com um número inexistente para testar o voto nulo.
+
+Se cadastrar os candidatos a Prefeito `12` e `45`, pode simular uma disputa confirmando três cédulas completas, com duas escolhas para `45` e uma para `12`. Com esses três votos nominais, a apuração mostra `45` como o mais votado. Brancos e nulos aparecem em contadores próprios e ficam fora da comparação. Empates aparecem no relatório.
+
+O visor indica **1 de 2 · Vereador (proporcional)** e **2 de 2 · Prefeito (majoritário)**. Os espaços do número mostram quantos dígitos faltam. Ao completar a digitação, o visor mostra o candidato, o partido e o retrato ou orienta sobre o voto nulo. A apuração abre o relatório com rolagem.
 
 Para repetir o teste de integração com um servidor HTTP local, rode no PowerShell, na pasta com `build.xml`:
 

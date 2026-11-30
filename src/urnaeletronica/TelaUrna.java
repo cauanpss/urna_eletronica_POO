@@ -5,6 +5,9 @@ import java.awt.*;
 import java.util.concurrent.ExecutionException;
 
 public class TelaUrna extends JFrame {
+    private static final Color COR_VISOR = new Color(237, 245, 243);
+    private static final Color COR_DESTAQUE = new Color(0, 94, 86);
+    private static final int TAMANHO_FOTO = 124;
 
     private Votacao votacao;
     private Apuracao apuracao;
@@ -18,6 +21,7 @@ public class TelaUrna extends JFrame {
     private JLabel lblNome;
     private JLabel lblPartido;
     private JLabel lblFoto;
+    private JLabel lblOrientacao;
 
     public TelaUrna(Votacao votacao) {
 
@@ -26,14 +30,16 @@ public class TelaUrna extends JFrame {
         this.numeroDigitado = "";
 
         setTitle("Urna Eleitoral");
-        setSize(500, 600);
+        setSize(570, 650);
+        setMinimumSize(new Dimension(470, 550));
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setLocationRelativeTo(null);
         setLayout(new BorderLayout(10, 10));
 
         // Painel de exibição
         JPanel painelDisplay = new JPanel();
-        painelDisplay.setLayout(new GridLayout(5, 1, 5, 5));
+        painelDisplay.setLayout(new GridLayout(6, 1, 3, 3));
+        painelDisplay.setOpaque(false);
         painelDisplay.setBorder(
                 BorderFactory.createEmptyBorder(15, 15, 15, 15));
 
@@ -42,26 +48,32 @@ public class TelaUrna extends JFrame {
 
         lblTitulo.setFont(new Font("Arial", Font.BOLD, 24));
 
-        lblNumero = new JLabel("Número: ", SwingConstants.CENTER);
-        lblNumero.setFont(new Font("Arial", Font.BOLD, 22));
-
-        lblNome = new JLabel("Candidato: ", SwingConstants.CENTER);
-        lblPartido = new JLabel("Partido: ", SwingConstants.CENTER);
-        lblFoto = new JLabel();
-        lblFoto.setHorizontalAlignment(SwingConstants.CENTER);
-        lblFoto.setPreferredSize(new Dimension(96, 96));
+        lblNumero = new JLabel();
+        lblNumero.setFont(new Font(Font.MONOSPACED, Font.BOLD, 24));
+        lblNome = new JLabel();
+        lblNome.setFont(lblNome.getFont().deriveFont(Font.BOLD, 17f));
+        lblPartido = new JLabel();
+        lblOrientacao = new JLabel();
+        lblFoto = new JLabel("Foto", SwingConstants.CENTER);
+        lblFoto.setPreferredSize(new Dimension(TAMANHO_FOTO + 20, TAMANHO_FOTO));
 
         painelDisplay.add(lblTitulo);
-        lblCargo = new JLabel(textoCargo(), SwingConstants.CENTER);
+        lblCargo = new JLabel(textoCargo());
+        lblCargo.setFont(lblCargo.getFont().deriveFont(Font.BOLD, 17f));
+        lblCargo.setForeground(COR_DESTAQUE);
         painelDisplay.add(lblCargo);
         painelDisplay.add(lblNumero);
         painelDisplay.add(lblNome);
         painelDisplay.add(lblPartido);
+        painelDisplay.add(lblOrientacao);
 
         JPanel cabecalho = new JPanel(new BorderLayout());
+        cabecalho.setBackground(COR_VISOR);
+        cabecalho.setBorder(BorderFactory.createEmptyBorder(8, 12, 8, 12));
         cabecalho.add(painelDisplay, BorderLayout.CENTER);
         cabecalho.add(lblFoto, BorderLayout.EAST);
         add(cabecalho, BorderLayout.NORTH);
+        corrigir();
 
         // Painel do teclado numérico
         JPanel painelTeclado = new JPanel();
@@ -137,54 +149,71 @@ public class TelaUrna extends JFrame {
 
             numeroDigitado += numero;
 
-            lblNumero.setText("Número: " + numeroDigitado);
-
             verificarCandidato();
         }
     }
 
     // Verifica se o candidato existe
     private void verificarCandidato() {
+        int digitos = votacao.getCargoAtual().getDigitos();
+        lblNumero.setText("Número  " + numeroDigitado + "_".repeat(digitos - numeroDigitado.length()));
         lblFoto.setIcon(null);
+        lblFoto.setText("Foto");
+        lblOrientacao.setForeground(COR_DESTAQUE);
 
-        if (numeroDigitado.length() == votacao.getCargoAtual().getDigitos()) {
-
-            int numero = Integer.parseInt(numeroDigitado);
-
-            Candidato candidato = votacao.buscarCandidato(numero);
-
-            if (candidato != null) {
-
-                lblNome.setText(
-                        "Candidato: " + candidato.getNome());
-
-                lblPartido.setText(
-                        "Partido: " + candidato.getPartido());
-                mostrarFoto(candidato);
-
-            } else {
-
-                lblNome.setText("Candidato inexistente");
-                lblPartido.setText("");
-            }
-
-        } else {
-
-            lblNome.setText("Candidato: ");
-            lblPartido.setText("Partido: ");
+        if (numeroDigitado.length() < digitos) {
+            lblNome.setText("Candidato: —");
+            lblPartido.setText("Partido: —");
+            lblOrientacao.setText("Digite " + digitos + " dígitos ou pressione BRANCO.");
+            return;
         }
+
+        Candidato candidato = votacao.buscarCandidato(Integer.parseInt(numeroDigitado));
+        if (candidato == null) {
+            lblNome.setText("Candidato inexistente");
+            lblPartido.setText("");
+            lblOrientacao.setForeground(new Color(151, 55, 28));
+            lblOrientacao.setText("CONFIRMA permite votar nulo.");
+            return;
+        }
+
+        lblNome.setText("Candidato: " + candidato.getNome());
+        lblPartido.setText("Partido: " + candidato.getPartido());
+        mostrarFoto(candidato);
+        lblOrientacao.setText("Confira os dados e pressione CONFIRMA.");
     }
 
     private void mostrarFoto(Candidato candidato) {
+        byte[] fotoJpeg = candidato.getFotoJpeg();
+        if (fotoJpeg != null && exibirFoto(new ImageIcon(fotoJpeg))) {
+            return;
+        }
         String caminho = candidato.getFoto();
-        if (caminho == null || !caminho.matches("/fotos/[a-zA-Z0-9_.-]+")) {
+        if (caminho == null || caminho.isBlank()) {
+            caminho = "/fotos/" + candidato.getNumero() + ".jpg";
+        }
+        if (!caminho.matches("/fotos/[a-zA-Z0-9_.-]+")) {
             return;
         }
         java.net.URL imagem = getClass().getResource(caminho);
         if (imagem != null) {
-            Image foto = new ImageIcon(imagem).getImage();
-            lblFoto.setIcon(new ImageIcon(foto.getScaledInstance(88, 88, Image.SCALE_SMOOTH)));
+            exibirFoto(new ImageIcon(imagem));
         }
+    }
+
+    private boolean exibirFoto(ImageIcon original) {
+        int largura = original.getIconWidth();
+        int altura = original.getIconHeight();
+        if (largura <= 0 || altura <= 0) {
+            return false;
+        }
+        double fator = (double) TAMANHO_FOTO / Math.max(largura, altura);
+        Image reduzida = original.getImage().getScaledInstance(
+                Math.max(1, (int) (largura * fator)),
+                Math.max(1, (int) (altura * fator)), Image.SCALE_SMOOTH);
+        lblFoto.setText("");
+        lblFoto.setIcon(new ImageIcon(reduzida));
+        return true;
     }
 
     // Limpa os campos para digitar novamente
@@ -194,11 +223,7 @@ public class TelaUrna extends JFrame {
         }
 
         numeroDigitado = "";
-        lblFoto.setIcon(null);
-
-        lblNumero.setText("Número: ");
-        lblNome.setText("Candidato: ");
-        lblPartido.setText("Partido: ");
+        verificarCandidato();
     }
 
     // Confirma o voto
@@ -280,7 +305,9 @@ public class TelaUrna extends JFrame {
 
     private String textoCargo() {
         Cargo cargo = votacao.getCargoAtual();
-        return cargo.getNome() + " (" + cargo.getDigitos() + " d\u00edgitos)";
+        return cargo == Cargo.VEREADOR
+                ? "1 de 2  ·  Vereador (proporcional)"
+                : "2 de 2  ·  Prefeito (majoritário)";
     }
 
     private void gravarVoto(Voto voto) {
@@ -301,9 +328,16 @@ public class TelaUrna extends JFrame {
         if (operacaoEmAndamento) {
             return;
         }
-        executarOperacao(votacao::atualizarTotais, () -> JOptionPane.showMessageDialog(
-                this, apuracao.gerarResultado(votacao), "Apuração",
-                JOptionPane.INFORMATION_MESSAGE), "Tente abrir a apuração novamente.");
+        executarOperacao(votacao::atualizarTotais, () -> {
+            JTextArea relatorio = new JTextArea(apuracao.gerarResultado(votacao), 17, 41);
+            relatorio.setEditable(false);
+            relatorio.setLineWrap(true);
+            relatorio.setWrapStyleWord(true);
+            relatorio.setFont(new Font(Font.MONOSPACED, Font.PLAIN, 13));
+            relatorio.setCaretPosition(0);
+            JOptionPane.showMessageDialog(this, new JScrollPane(relatorio),
+                    "Apuração por cargo", JOptionPane.INFORMATION_MESSAGE);
+        }, "Tente abrir a apuração novamente.");
     }
 
     private void executarOperacao(Runnable operacao, Runnable aoConcluir, String orientacao) {

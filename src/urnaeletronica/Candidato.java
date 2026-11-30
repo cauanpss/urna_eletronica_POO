@@ -6,6 +6,7 @@ public class Candidato {
     private String nome;
     private String partido;
     private String foto;
+    private byte[] fotoJpeg;
     private int votos;
     private final Cargo cargo;
 
@@ -48,6 +49,14 @@ public class Candidato {
 
     public void setFoto(String foto) {
         this.foto = foto;
+    }
+
+    byte[] getFotoJpeg() {
+        return fotoJpeg;
+    }
+
+    void setFotoJpeg(byte[] fotoJpeg) {
+        this.fotoJpeg = fotoJpeg;
     }
 
     public int getVotos() {

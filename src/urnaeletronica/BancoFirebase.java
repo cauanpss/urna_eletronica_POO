@@ -13,6 +13,7 @@ import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Base64;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.EnumMap;
@@ -60,6 +61,19 @@ final class BancoFirebase {
                     texto(campos, "partido"), cargo);
             if (campos.has("foto")) {
                 candidato.setFoto(texto(campos, "foto"));
+            }
+            if (campos.has("fotoJpeg")) {
+                JsonObject campoFoto = campos.getAsJsonObject("fotoJpeg");
+                if (campoFoto.has("bytesValue")) {
+                    String base64 = campoFoto.get("bytesValue").getAsString();
+                    if (base64.length() <= 180_000) {
+                        try {
+                            candidato.setFotoJpeg(Base64.getDecoder().decode(base64));
+                        } catch (IllegalArgumentException e) {
+                            // A tela ainda pode carregar a foto local.
+                        }
+                    }
+                }
             }
             candidatos.add(candidato);
         });

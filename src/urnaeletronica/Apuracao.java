@@ -1,5 +1,8 @@
 package urnaeletronica;
 
+import java.util.ArrayList;
+import java.util.List;
+
 public class Apuracao {
     public String gerarResultado(Votacao votacao) {
         StringBuilder resultado = new StringBuilder("===== RESULTADO =====\n\n");
@@ -19,8 +22,37 @@ public class Apuracao {
             }
             resultado.append("Votos brancos: ").append(brancos).append('\n')
                     .append("Votos nulos: ").append(nulos).append('\n')
-                    .append("Total de votos: ").append(total).append("\n\n");
+                    .append("Total de votos: ").append(total).append('\n');
+            if (cargo == Cargo.PREFEITO) {
+                resultado.append(resultadoMajoritario(votacao.getCandidatos())).append('\n');
+            }
+            resultado.append('\n');
         }
         return resultado.toString();
+    }
+
+    private String resultadoMajoritario(List<Candidato> candidatos) {
+        int maiorTotal = 0;
+        List<String> maisVotados = new ArrayList<>();
+        for (Candidato candidato : candidatos) {
+            if (candidato.getCargo() != Cargo.PREFEITO || candidato.getVotos() == 0) {
+                continue;
+            }
+            if (candidato.getVotos() > maiorTotal) {
+                maiorTotal = candidato.getVotos();
+                maisVotados.clear();
+            }
+            if (candidato.getVotos() == maiorTotal) {
+                maisVotados.add(candidato.getNome());
+            }
+        }
+        if (maisVotados.isEmpty()) {
+            return "Resultado majoritário: sem votos válidos.";
+        }
+        String nomes = String.join(", ", maisVotados);
+        if (maisVotados.size() > 1) {
+            return "Resultado majoritário: empate entre " + nomes + " (" + maiorTotal + " cada).";
+        }
+        return "Mais votado para Prefeito: " + nomes + " (" + maiorTotal + ").";
     }
 }

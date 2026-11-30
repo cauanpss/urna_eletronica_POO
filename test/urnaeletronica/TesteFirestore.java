@@ -48,6 +48,16 @@ class TesteFirestore {
                                 + (numero.equals("45") ? "PREFEITO" : "VEREADOR") + "\"}}"));
                         JsonArray itens = new JsonArray();
                         itens.add(candidato);
+                        if (numero.equals("45")) {
+                            candidato.getAsJsonObject("fields").add("fotoJpeg",
+                                    JsonParser.parseString("{\"bytesValue\":\"/9j/\"}"));
+                            JsonObject outro = candidato.deepCopy();
+                            outro.addProperty("name", base + "candidatos/12");
+                            JsonObject campos = outro.getAsJsonObject("fields");
+                            campos.getAsJsonObject("numero").addProperty("stringValue", "12");
+                            campos.getAsJsonObject("nome").addProperty("stringValue", "Candidato 12");
+                            itens.add(outro);
+                        }
                         resposta.add("documents", itens);
                         if (numero.equals("91001")) resposta.addProperty("nextPageToken", "2+/");
                         else verificar(consulta.contains("pageToken=2%2B%2F"));
@@ -80,12 +90,16 @@ class TesteFirestore {
             String local = "http://127.0.0.1:" + servidor.getAddress().getPort();
             var banco = new BancoFirebase("demo-urna", "teste", "teste@example.com", "teste", local, local);
             Votacao urna = UrnaEleitoral.iniciarVotacao(banco);
-            verificar(urna.getCandidatos().size() == 2 && urna.buscarCandidato(45) == null);
+            verificar(urna.getCandidatos().size() == 3 && urna.buscarCandidato(45) == null);
+            var apuracao = new Apuracao();
+            verificar(apuracao.gerarResultado(urna).contains("sem votos válidos"));
             verificar(urna.getCargoAtual() == Cargo.VEREADOR);
             verificar(urna.getVotosBrancos(Cargo.PREFEITO) == 0 && urna.getVotosNulos(Cargo.VEREADOR) == 0);
             urna.registrarVoto(new VotoCandidato(91001));
             verificar(urna.getCargoAtual() == Cargo.PREFEITO && urnaRemota.isEmpty());
             verificar(urna.buscarCandidato(45) != null && urna.buscarCandidato(91001) == null);
+            verificar(java.util.Arrays.equals(urna.buscarCandidato(45).getFotoJpeg(),
+                    new byte[]{(byte) 0xff, (byte) 0xd8, (byte) 0xff}));
             expirar.set(true);
             urna.registrarVoto(new VotoBranco());
             verificar(logins.get() == 2 && urna.getCargoAtual() == Cargo.VEREADOR);
@@ -110,8 +124,15 @@ class TesteFirestore {
             reaberta.registrarVoto(new VotoNulo());
             urna.atualizarTotais();
             String relatorio = new Apuracao().gerarResultado(urna);
-            verificar(relatorio.contains("Vereador\n91001") && relatorio.contains("Prefeito\n45"));
+            verificar(relatorio.contains("Vereador\n91001") && relatorio.contains("Prefeito\n12") && relatorio.contains("45 - Candidato 45"));
             verificar(relatorio.split("Total de votos: 3", -1).length == 3);
+            reaberta.registrarVoto(new VotoBranco());
+            reaberta.registrarVoto(new VotoCandidato(12));
+            verificar(apuracao.gerarResultado(reaberta).contains("empate entre Candidato 12, Candidato 45 (1 cada)"));
+            reaberta.registrarVoto(new VotoBranco());
+            reaberta.registrarVoto(new VotoCandidato(45));
+            verificar(apuracao.gerarResultado(reaberta).contains("Mais votado para Prefeito: Candidato 45 (2)"));
+            System.out.println("Prefeito: 45 = 2; 12 = 1; brancos = 1; nulos = 1.");
             System.out.println("OK: autenticacao, paginacao, dois cargos, tres tipos, gravacao conjunta, 401, 503, retry sem duplicacao, reabertura e apuracao.");
         } finally {
             servidor.stop(0);

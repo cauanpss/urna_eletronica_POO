@@ -6,5 +6,4 @@ Simulador de urna eletrônica apresentado como trabalho de Programação Orienta
 - Cauan Pereira Santos
 - Davi Seguchi Carneiro Dias
 - João Pedro Fernandes Rodrigues
-- Victor Hugo Ferreira Costa
 - Matheus Barbosa
